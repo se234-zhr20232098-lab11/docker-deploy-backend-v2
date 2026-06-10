@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class GradeServiceImpl implements GradeService {
     @Override
+    // Grade criteria used by the Docker deployment lab backend service.
     public String getGrade(double score) {
         if (score > 79.5) {
             return "A";
