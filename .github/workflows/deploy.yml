@@ -49,7 +49,7 @@ jobs:
           key: ${{ secrets.HOST_SSH_PRIVATE_KEY }}
           port: 2222
           script: |
-            docker load -i /root/backend/backend-image.tar
-            docker rm -f lab11-backend || true
-            docker run -d --name lab11-backend --restart unless-stopped -p 8082:8080 ${{ secrets.DOCKER_HUB_USERNAME }}/234-deploylab-backend:latest
-            rm -rf /root/backend
+                docker load -i /root/backend/backend-image.tar
+                docker rm -f lab11-backend || true
+                docker run -d --name lab11-backend --restart unless-stopped --network host -e SERVER_PORT=8082 ${{ secrets.DOCKER_HUB_USERNAME }}/234-deploylab-backend:latest
+                rm -rf /root/backend
