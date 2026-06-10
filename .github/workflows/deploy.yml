@@ -1,0 +1,55 @@
+name: Deploy backend application
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Login to DockerHub
+        env:
+          DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
+          DOCKER_HUB_TOKEN: ${{ secrets.DOCKER_HUB_TOKEN }}
+        run: |
+          echo "$DOCKER_HUB_TOKEN" | docker login --username "$DOCKER_HUB_USERNAME" --password-stdin
+
+      - name: Build Docker image
+        run: docker build -t ${{ secrets.DOCKER_HUB_USERNAME }}/234-deploylab-backend:latest .
+
+      - name: Push Docker image
+        run: docker push ${{ secrets.DOCKER_HUB_USERNAME }}/234-deploylab-backend:latest
+
+      - name: Save Docker image
+        run: docker save ${{ secrets.DOCKER_HUB_USERNAME }}/234-deploylab-backend:latest -o backend-image.tar
+
+      - name: Copy image to server
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.HOST_SERVER }}
+          username: root
+          key: ${{ secrets.HOST_SSH_PRIVATE_KEY }}
+          port: 2222
+          source: "backend-image.tar"
+          target: "/root/backend"
+
+      - name: Run backend container
+        uses: appleboy/ssh-action@v1.2.4
+        with:
+          host: ${{ secrets.HOST_SERVER }}
+          username: root
+          key: ${{ secrets.HOST_SSH_PRIVATE_KEY }}
+          port: 2222
+          script: |
+            docker load -i /root/backend/backend-image.tar
+            docker rm -f lab11-backend || true
+            docker run -d --name lab11-backend --restart unless-stopped -p 8082:8080 ${{ secrets.DOCKER_HUB_USERNAME }}/234-deploylab-backend:latest
+            rm -rf /root/backend
